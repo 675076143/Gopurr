@@ -2,12 +2,16 @@
 <!-- Rates/totals own the left column; actions stack vertically on the
      right in a narrow column. Live traffic merges down/up into the first
      line (the up view is hidden by the host) and shows totals below;
-     other states keep their two status lines. Buttons are 36dp tall so
-     the stacked pair stays well below the old 88dp. -->
+     other states keep their two status lines. Buttons are 30dp tall so
+     the stacked pair stays well below the old 88dp. The negative root
+     margins partly offset the system decorated-header template padding
+     above and below the custom content. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notification_body"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginTop="-6dp"
+    android:layout_marginBottom="-6dp"
     android:minHeight="44dp"
     android:gravity="center_vertical"
     android:orientation="horizontal">
@@ -56,12 +60,13 @@
             android:id="@+id/notification_send_clip"
             style="@android:style/Widget.Material.Button.Borderless"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="30dp"
             android:minWidth="72dp"
             android:minHeight="0dp"
             android:paddingStart="6dp"
+            android:paddingTop="0dp"
             android:paddingEnd="6dp"
+            android:paddingBottom="0dp"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
             android:textSize="13sp"
             android:textAllCaps="false"
@@ -70,11 +75,13 @@
             android:id="@+id/notification_disconnect"
             style="@android:style/Widget.Material.Button.Borderless"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="30dp"
             android:minWidth="72dp"
             android:minHeight="0dp"
             android:paddingStart="6dp"
+            android:paddingTop="0dp"
             android:paddingEnd="6dp"
+            android:paddingBottom="0dp"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
             android:textSize="13sp"
             android:textAllCaps="false" />

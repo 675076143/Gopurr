@@ -29,11 +29,6 @@ public final class TrafficText {
         return "↑ " + (chinese ? "上传 " : "Up ") + bytes(up) + "/s";
     }
 
-    /** Combined live-rates line for the full-width first row: labelled
-     *  down/up stay on one line so the rates are never squeezed. */
-    public static String ratesLabeled(boolean chinese, long down, long up) {
-        return downRate(chinese, down) + "  " + upRate(chinese, up);
-    }
 
     /** Secondary totals line under the two rate lines. */
     public static String totalLine(boolean chinese, long down, long up) {

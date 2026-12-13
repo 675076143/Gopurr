@@ -369,7 +369,11 @@ public final class GopurrVpnService extends VpnService {
         String downText = down;
         String downTextDescription = downDescription;
         if (liveRates) {
-            downText = TrafficText.ratesLabeled(chinese, traffic.optLong("down"), traffic.optLong("up"));
+            // The left column sits beside the app icon and the action
+            // stack, so labelled rates truncate there; arrows alone fit
+            // at any font scale (the totals line below carries the same
+            // arrows) and the spoken description keeps the full labels.
+            downText = TrafficText.rates(chinese, traffic.optLong("down"), traffic.optLong("up"));
             downTextDescription = downDescription + (chinese ? "；" : "; ") + upDescription;
         }
         view.setTextViewText(R.id.notification_down, downText);

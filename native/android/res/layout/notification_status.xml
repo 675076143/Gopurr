@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Non-live variant (connecting, disconnecting, mesh-only, connection-only
+     and rate-reading states; live traffic uses notification_compact.xml).
+     Same view IDs as the compact layout: the two status lines keep the left
+     column and the actions sit side by side on the right, so the card stays
+     44dp tall instead of gaining an empty row under a single status line. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/notification_body"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="44dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/notification_down"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="1dp"
+            android:fontFamily="sans-serif-medium"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification"
+            android:textSize="15sp"
+            android:singleLine="true"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/notification_up"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification"
+            android:textSize="15sp"
+            android:singleLine="true"
+            android:ellipsize="end" />
+        <!-- Hidden placeholder keeps the compact layout's totals view
+             addressable by the same RemoteViews actions. -->
+        <TextView
+            android:id="@+id/notification_totals"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/notification_send_clip"
+            style="@android:style/Widget.Material.Button.Borderless"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginEnd="4dp"
+            android:minWidth="72dp"
+            android:minHeight="0dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:visibility="gone" />
+        <Button
+            android:id="@+id/notification_disconnect"
+            style="@android:style/Widget.Material.Button.Borderless"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="72dp"
+            android:minHeight="0dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+            android:textSize="13sp"
+            android:textAllCaps="false" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,62 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rates/totals own the left column; actions stack vertically on the
-     right so no separate action row extends below the rates. -->
+<!-- Live-traffic variant (chosen when rates are available; the non-live
+     states use notification_status.xml with the same view IDs). Rates own
+     the full-width first line; totals share the action row with the
+     buttons, so the card stays one line-pair tall instead of being
+     stretched by a stacked pair of 44dp buttons. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notification_body"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="44dp"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-    <LinearLayout
-        android:layout_width="0dp"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/notification_down"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/notification_down"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="1dp"
-            android:fontFamily="sans-serif-medium"
-            android:textAppearance="@android:style/TextAppearance.Material.Notification"
-            android:textSize="15sp"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
-            android:id="@+id/notification_up"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:textAppearance="@android:style/TextAppearance.Material.Notification"
-            android:textSize="15sp"
-            android:singleLine="true"
-            android:ellipsize="end" />
+        android:layout_marginBottom="2dp"
+        android:fontFamily="sans-serif-medium"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification"
+        android:textSize="15sp"
+        android:singleLine="true"
+        android:ellipsize="end" />
+    <!-- Hidden placeholder keeps the status layout's up view addressable
+         by the same RemoteViews actions. -->
+    <TextView
+        android:id="@+id/notification_up"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
         <TextView
             android:id="@+id/notification_totals"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_weight="1"
             android:textAppearance="@android:style/TextAppearance.Material.Notification"
             android:textSize="12sp"
             android:singleLine="true"
             android:ellipsize="end" />
-    </LinearLayout>
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:gravity="end"
-        android:orientation="vertical">
         <Button
             android:id="@+id/notification_send_clip"
             style="@android:style/Widget.Material.Button.Borderless"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:minWidth="76dp"
+            android:layout_marginEnd="4dp"
+            android:minWidth="72dp"
             android:minHeight="0dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
             android:textSize="13sp"
             android:textAllCaps="false"
@@ -66,10 +60,10 @@
             style="@android:style/Widget.Material.Button.Borderless"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:minWidth="76dp"
+            android:minWidth="72dp"
             android:minHeight="0dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
             android:textSize="13sp"
             android:textAllCaps="false" />

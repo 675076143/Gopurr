@@ -1,14 +1,12 @@
-Gopurr 0.6.128 新增订阅文件导出。
+Gopurr 0.6.129 收紧 Android VPN 常驻通知，让它更矮、占用更少空间。
 
-- 桌面端：订阅行「导出…」一键保存；订阅设置弹窗常驻「导出 YAML…」，「查看导出内容」预览与实际文件一致；聚合配置同样可导出。
-- Android：订阅 ⋯ 菜单新增「导出配置」，经系统保存对话框写出 YAML。
-- 导出文件包含该订阅的本地自建节点、修改、额外规则、模板与单订阅覆写；不包含全局覆写与应用分流，也不写入本机端口、TUN 或控制器信息，可直接导入其他 Mihomo 客户端。
+- Android 通知：有实时速率时下载／上传合并为一行，累计字节与「发剪贴板」「断开连接／断开组网」同行，通知高度约从 88dp 降至 66dp，不再有大块空白；无速率状态保持原来的 44dp 高。按钮仍为 44dp 触控目标，显示与读屏文案不变。
 
 下载：
 
-- macOS 12 及以上 Apple Silicon：`gopurr-0.6.128-arm64.dmg`。
-- Windows 10 1809 及以上／Windows 11 x64：`gopurr-setup-0.6.128-amd64.exe`。
-- Android 9 及以上 ARM64：`gopurr-0.6.128-android-arm64-v8a.apk`。
+- macOS 12 及以上 Apple Silicon：`gopurr-0.6.129-arm64.dmg`。
+- Windows 10 1809 及以上／Windows 11 x64：`gopurr-setup-0.6.129-amd64.exe`。
+- Android 9 及以上 ARM64：`gopurr-0.6.129-android-arm64-v8a.apk`。
 
 也可在应用内检查更新。
 

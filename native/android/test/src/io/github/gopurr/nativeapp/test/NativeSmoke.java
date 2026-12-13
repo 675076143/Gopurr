@@ -222,6 +222,9 @@ public final class NativeSmoke extends Instrumentation {
         android.widget.TextView totals = compact.findViewById(io.github.gopurr.nativeapp.R.id.notification_totals);
         require(totals != null && totals.getVisibility() == android.view.View.VISIBLE && totals.getText().length() > 0,
                 "Notification totals line is missing beside the live rates");
+        android.view.View up = compact.findViewById(io.github.gopurr.nativeapp.R.id.notification_up);
+        require(up != null && up.getVisibility() == android.view.View.GONE,
+                "Live notification still reserves a separate upload line");
         require(compact.findViewById(io.github.gopurr.nativeapp.R.id.notification_send_clip) != null,
                 "Notification send-clip button is missing from the custom content");
         require(notice.getSmallIcon().getResId() == io.github.gopurr.nativeapp.R.drawable.notification_icon, "Notification reused the opaque launcher icon");

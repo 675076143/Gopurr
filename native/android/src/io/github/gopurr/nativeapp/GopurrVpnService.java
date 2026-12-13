@@ -334,13 +334,19 @@ public final class GopurrVpnService extends VpnService {
 
     private RemoteViews notificationContent(boolean chinese, boolean connected, boolean meshOnly, boolean clipActive,
                                             String description, PendingIntent open, PendingIntent disconnect) {
-        RemoteViews view = new RemoteViews(getPackageName(), R.layout.notification_compact);
+        // Live rates get the compact arrangement (combined rate line plus
+        // totals sharing the action row); every other state keeps the
+        // two-line status arrangement at the old 44dp height. Both layouts
+        // carry the same view IDs, so the actions below apply unchanged.
+        boolean liveRates = connected && trafficEnabled() && traffic != null;
+        RemoteViews view = new RemoteViews(getPackageName(),
+                liveRates ? R.layout.notification_compact : R.layout.notification_status);
         String down = description;
         String up = meshOnly ? (chinese ? "仅路由组网设备虚拟 IP" : "Mesh virtual IPs only") : (chinese ? "点击打开连接页" : "Tap to open Connect");
         String totals = "";
         String downDescription = down;
         String upDescription = up;
-        if (connected && trafficEnabled() && traffic != null) {
+        if (liveRates) {
             long downRate = traffic.optLong("down");
             long upRate = traffic.optLong("up");
             long downTotal = traffic.optLong("downTotal");
@@ -361,12 +367,18 @@ public final class GopurrVpnService extends VpnService {
             down = chinese ? "正在读取速率…" : "Reading rates…";
             downDescription = down;
         }
-        view.setTextViewText(R.id.notification_down, down);
+        String downText = down;
+        String downTextDescription = downDescription;
+        if (liveRates) {
+            downText = TrafficText.ratesLabeled(chinese, traffic.optLong("down"), traffic.optLong("up"));
+            downTextDescription = downDescription + (chinese ? "；" : "; ") + upDescription;
+        }
+        view.setTextViewText(R.id.notification_down, downText);
         view.setTextViewText(R.id.notification_up, up);
         view.setTextViewText(R.id.notification_totals, totals);
         view.setViewVisibility(R.id.notification_totals,
                 totals.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-        view.setContentDescription(R.id.notification_down, downDescription);
+        view.setContentDescription(R.id.notification_down, downTextDescription);
         view.setContentDescription(R.id.notification_up, upDescription);
         if (!totals.isEmpty()) {
             view.setContentDescription(R.id.notification_totals,

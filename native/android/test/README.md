@@ -79,8 +79,8 @@ The VPN run also checks the lightweight `engine.traffic` counters, live versus
 connection-only notification preferences, the separate transparent status icon,
 and opening Connect from a notification after an existing Settings window goes
 to the background. It verifies the native disconnect button in the custom
-content's own action row below the full-width rate lines (and the totals line
-beside them), the absence of a system action row, and that the button really
+content's own action row below the full-width combined rate line (sharing
+that row with the totals line beside it), the absence of a system action row, and that the button really
 stops VPN.
 Native light/dark captures are saved as `android-notification-live.png` and
 `android-notification-dark-live.png`.

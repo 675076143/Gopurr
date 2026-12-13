@@ -334,13 +334,12 @@ public final class GopurrVpnService extends VpnService {
 
     private RemoteViews notificationContent(boolean chinese, boolean connected, boolean meshOnly, boolean clipActive,
                                             String description, PendingIntent open, PendingIntent disconnect) {
-        // Live rates get the compact arrangement (combined rate line plus
-        // totals sharing the action row); every other state keeps the
-        // two-line status arrangement at the old 44dp height. Both layouts
-        // carry the same view IDs, so the actions below apply unchanged.
+        // One arrangement for every state: text on the left, actions in a
+        // narrow vertical stack on the right. Live rates merge down/up
+        // into the first line (hiding the up view below); other states
+        // keep their two status lines.
         boolean liveRates = connected && trafficEnabled() && traffic != null;
-        RemoteViews view = new RemoteViews(getPackageName(),
-                liveRates ? R.layout.notification_compact : R.layout.notification_status);
+        RemoteViews view = new RemoteViews(getPackageName(), R.layout.notification_compact);
         String down = description;
         String up = meshOnly ? (chinese ? "仅路由组网设备虚拟 IP" : "Mesh virtual IPs only") : (chinese ? "点击打开连接页" : "Tap to open Connect");
         String totals = "";
@@ -375,6 +374,8 @@ public final class GopurrVpnService extends VpnService {
         }
         view.setTextViewText(R.id.notification_down, downText);
         view.setTextViewText(R.id.notification_up, up);
+        view.setViewVisibility(R.id.notification_up,
+                liveRates ? android.view.View.GONE : android.view.View.VISIBLE);
         view.setTextViewText(R.id.notification_totals, totals);
         view.setViewVisibility(R.id.notification_totals,
                 totals.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);

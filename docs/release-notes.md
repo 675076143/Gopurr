@@ -1,12 +1,12 @@
-Gopurr 0.6.129 收紧 Android VPN 常驻通知，让它更矮、占用更少空间。
+Gopurr 0.6.130 再次收紧 Android VPN 常驻通知：按钮回到右侧竖排，整体更窄更矮。
 
-- Android 通知：有实时速率时下载／上传合并为一行，累计字节与「发剪贴板」「断开连接／断开组网」同行，通知高度约从 88dp 降至 66dp，不再有大块空白；无速率状态保持原来的 44dp 高。按钮仍为 44dp 触控目标，显示与读屏文案不变。
+- Android 通知：「发剪贴板」与「断开连接／断开组网」在右侧窄列上下排列，每只 36dp 高（此前 44dp），双按钮时通知高度约从 88dp 降至 74dp，右侧不再横向展开；有实时速率时下载／上传合并一行，累计字节在其下。
 
 下载：
 
-- macOS 12 及以上 Apple Silicon：`gopurr-0.6.129-arm64.dmg`。
-- Windows 10 1809 及以上／Windows 11 x64：`gopurr-setup-0.6.129-amd64.exe`。
-- Android 9 及以上 ARM64：`gopurr-0.6.129-android-arm64-v8a.apk`。
+- macOS 12 及以上 Apple Silicon：`gopurr-0.6.130-arm64.dmg`。
+- Windows 10 1809 及以上／Windows 11 x64：`gopurr-setup-0.6.130-amd64.exe`。
+- Android 9 及以上 ARM64：`gopurr-0.6.130-android-arm64-v8a.apk`。
 
 也可在应用内检查更新。
 

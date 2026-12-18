@@ -208,7 +208,7 @@ jobs:
         with:
           path: |
             .cache/nsh-windows/nsh
-            .cache/nsh-windows/verified-0.9.0
+            .cache/nsh-windows/verified-0.10.0
             ${{ steps.paths.outputs.ts_cache }}
           key: nsh-v1-0.9.0-windows
           lookup-only: true
@@ -261,6 +261,6 @@ jobs:
         with:
           path: |
             .cache/nsh-windows/nsh
-            .cache/nsh-windows/verified-0.9.0
+            .cache/nsh-windows/verified-0.10.0
             ${{ steps.paths.outputs.ts_cache }}
           key: nsh-v1-0.9.0-windows

@@ -274,7 +274,7 @@ export function ProxiesPage(p: PageProps) {
     return [...byName.values()];
   });
 
-  const rawMembers = computed<any[]>(() => {
+  const rawMembers = computed<any[]>((): any[] => {
     if (isAllNodesView()) return allNodesList();
     return selectedGroup()?.members ?? [];
   });
@@ -304,7 +304,7 @@ export function ProxiesPage(p: PageProps) {
     return [...set].sort();
   });
 
-  const filtered = computed(() => {
+  const filtered = computed<any[]>((): any[] => {
     const q = query().trim().toLowerCase();
     const fk = filterKind();
     const s = sort();
@@ -345,9 +345,12 @@ export function ProxiesPage(p: PageProps) {
   });
 
   // Preserve item identities across 1s snapshots so virtualized List never drifts scroll position!
-  const listMembers = computed<any[]>((previous) => {
+  const listMembers = computed<any[]>((previous: any[] | undefined): any[] => {
     const next = filtered();
-    if (previous && previous.length === next.length && previous.every((item, index) => item.name === next[index].name && item.type === next[index].type)) {
+    if (previous && previous.length === next.length && previous.every((item, index) => {
+      const other = next[index];
+      return !!other && item.name === other.name && item.type === other.type;
+    })) {
       return previous;
     }
     return next;
@@ -366,7 +369,7 @@ export function ProxiesPage(p: PageProps) {
     return [...seen];
   };
 
-  const testableMembers = computed<string[]>(() => testableInList(rawMembers()));
+  const testableMembers = computed<string[]>((): string[] => testableInList(rawMembers()));
 
   const allTestableNames = computed<string[]>(() => {
     const gSet = groupNameSet();

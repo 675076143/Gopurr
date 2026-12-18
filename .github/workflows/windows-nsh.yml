@@ -82,7 +82,7 @@ jobs:
         with:
           path: |
             .cache/nsh-windows/nsh
-            .cache/nsh-windows/verified-0.9.0
+            .cache/nsh-windows/verified-0.10.0
             ${{ steps.nsh-paths.outputs.ts_cache }}
           key: nsh-v1-0.9.0-windows
       - name: Configure short session paths and Rust
@@ -251,7 +251,7 @@ jobs:
         with:
           path: |
             .cache/nsh-windows/nsh
-            .cache/nsh-windows/verified-0.9.0
+            .cache/nsh-windows/verified-0.10.0
             ${{ steps.nsh-paths.outputs.ts_cache }}
           key: nsh-v1-0.9.0-windows
       - name: Check, test and render Windows UI (shard ${{ matrix.shard }})

@@ -1,12 +1,14 @@
-Gopurr 0.6.131 继续收紧 Android VPN 常驻通知：按钮更矮、速率不再截断。
+Gopurr 0.6.132 升级界面运行时到 NSH 0.10.0，桌面与移动端绘制更稳定。
 
-- Android 通知：右侧竖排按钮由 36dp 压到 30dp 高，双按钮时通知更高占比的空白消除；实时速率改为箭头加数值一行显示，不再被左侧窄列截断（读屏仍播报完整的下载／上传）；系统模板上下内边距以负边距部分抵消，应用名行下方与卡片底部更紧凑。
+- 界面运行时升级到 NSH 0.10.0（`138a434`），同步 macOS、Windows 与 Android 嵌入 SDK、Windows 宿主 Rust 依赖及下载校验和。
+- 适配 0.10 更严格的样式校验：修正桌面画布、概览连接卡、组网卡和移动端连接卡的径向光晕位置，并补齐严格类型检查下的代理列表边界；重新核对 1060×720、840×560、390×844 的浅色、深色实际截图。
+- NSH 0.10.0 的 updater 新能力（扩展包更新、OTA 宿主画像校验、多语言发行说明回退与 macOS 应用替换修复）不改变 Gopurr 现有的签名更新流程，升级与数据保留路径保持兼容。
 
 下载：
 
-- macOS 12 及以上 Apple Silicon：`gopurr-0.6.131-arm64.dmg`。
-- Windows 10 1809 及以上／Windows 11 x64：`gopurr-setup-0.6.131-amd64.exe`。
-- Android 9 及以上 ARM64：`gopurr-0.6.131-android-arm64-v8a.apk`。
+- macOS 12 及以上 Apple Silicon：`gopurr-0.6.132-arm64.dmg`。
+- Windows 10 1809 及以上／Windows 11 x64：`gopurr-setup-0.6.132-amd64.exe`。
+- Android 9 及以上 ARM64：`gopurr-0.6.132-android-arm64-v8a.apk`。
 
 也可在应用内检查更新。
 

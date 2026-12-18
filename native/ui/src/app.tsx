@@ -220,7 +220,7 @@ function Overview() {
       </If>
 
       <Panel accentLeft={connected() || !!status()?.running} accentColor={colors().success} gap={14}
-        style={{ backgroundImage: connected() || status()?.running ? `radial-gradient(ellipse 420px 190px at 0% 0%, ${tint(colors().success, colorScheme() === "dark" ? "16" : "10")}, transparent 70%)` : undefined }}>
+        style={{ backgroundImage: connected() || status()?.running ? `radial-gradient(ellipse farthest-side at 0% 0%, ${tint(colors().success, colorScheme() === "dark" ? "16" : "10")}, transparent 70%)` : undefined }}>
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Label text={hasProfile() ? tr("当前配置", "Active profile") : tr("连接状态", "Connection")} muted size={12} bold />

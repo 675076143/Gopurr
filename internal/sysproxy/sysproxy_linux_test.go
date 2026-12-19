@@ -18,7 +18,7 @@ func TestLinuxProxyRoundTrip(t *testing.T) {
 		}
 		home := t.TempDir()
 		cmd := exec.Command("dbus-run-session", "--", os.Args[0], "-test.run=^TestLinuxProxyRoundTrip$")
-		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "XDG_CONFIG_HOME=" + home, "XDG_RUNTIME_DIR=" + home, "GOPURR_TEST_PRIVATE_BUS=1"}
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "XDG_CONFIG_HOME=" + home, "XDG_RUNTIME_DIR=" + t.TempDir(), "GOPURR_TEST_PRIVATE_BUS=1"}
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%v: %s", err, out)
 		}

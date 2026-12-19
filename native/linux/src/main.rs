@@ -1,3 +1,4 @@
+mod applications;
 mod bridge;
 
 use bridge::{Bridge, Result, Session};
@@ -93,6 +94,10 @@ fn connect(
             }
             thread::spawn(move || {
                 let reply = if name == "desktop.dispatch" {
+                    if data["method"] == "desktop.applications.scan" {
+                        call.resolve(json!({"result":applications::scan()}));
+                        return;
+                    }
                     bridge.request(
                         data["method"].as_str().unwrap_or_default(),
                         data["params"].clone(),

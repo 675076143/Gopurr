@@ -22,6 +22,9 @@ func WriteClipboard(text string) error {
 }
 func ChooseFile(save bool, name string, extensions []string) (string, error) {
 	var patterns []string
+	if len(extensions) == 0 {
+		patterns = append(patterns, "*")
+	}
 	for _, ext := range extensions {
 		patterns = append(patterns, "*."+ext)
 	}

@@ -138,4 +138,5 @@ native-linux: native-desktop-ui
 	cargo build --manifest-path native/linux/Cargo.toml --locked --release --target-dir .cache/target
 	install -m755 .cache/target/release/gopurr bin/linux/
 	install -m644 internal/brand/{icon,tray}.png bin/linux/
+	install -m644 native/linux/{gopurr@.service,README.md} bin/linux/
 	python3 native/linux/package.py

@@ -129,3 +129,10 @@ tidy:
 
 clean:
 	rm -rf bin
+
+.PHONY: native-linux
+native-linux:
+	mkdir -p bin/linux
+	go build -o bin/linux/gopurr-desktop .
+	install -m755 native/linux/gopurr bin/linux/
+	install -m644 native/linux/backend.py internal/brand/{icon,tray}.png bin/linux/

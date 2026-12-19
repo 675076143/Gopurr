@@ -42,8 +42,11 @@ type DaemonOptions struct {
 	StatusPath string // written once ready, read by the app
 }
 
+var daemonNetAdmin = func() bool { return false }
+
 // DaemonStatus is what the app needs to know about a running daemon.
 type DaemonStatus struct {
+	NetAdmin          bool   `json:"netAdmin,omitempty"`
 	SecurityVersion   int    `json:"securityVersion"`
 	ControllerVersion int    `json:"controllerVersion"`
 	Version           string `json:"version,omitempty"`
@@ -197,7 +200,7 @@ func RunDaemon(opts DaemonOptions) error {
 	}
 
 	if opts.StatusPath != "" {
-		status := DaemonStatus{SecurityVersion: SecurityVersion, ControllerVersion: ControllerVersion, Version: buildinfo.Version, PID: os.Getpid(), UID: process.UID(), Socket: opts.Socket, Home: opts.Home}
+		status := DaemonStatus{NetAdmin: daemonNetAdmin(), SecurityVersion: SecurityVersion, ControllerVersion: ControllerVersion, Version: buildinfo.Version, PID: os.Getpid(), UID: process.UID(), Socket: opts.Socket, Home: opts.Home}
 		if b, err := json.Marshal(status); err == nil {
 			if err := securefs.WriteFile(opts.StatusPath, b, 0o644); err != nil {
 				return err

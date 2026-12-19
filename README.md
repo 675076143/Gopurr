@@ -6,6 +6,8 @@
 
 让连接简单一点。
 
+Linux 用户可从源码构建 [GTK 桌面预览版](native/linux/README.md)。
+
 Gopurr 是基于 [mihomo](https://github.com/MetaCubeX/mihomo) 的原生多平台代理客户端，支持 macOS Apple Silicon、Windows x64 与 Android。提供订阅管理、策略组与节点切换、延迟测试、系统代理、TUN、规则编辑和 YAML 覆写，界面支持跟随系统、浅色与深色外观。
 
 ![概览](native/ui/screenshots/desktop-overview-dark-1060x720.png)

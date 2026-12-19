@@ -9,8 +9,17 @@ func NewControllerAt(string) Controller { return NewController() }
 type directController struct{}
 
 func (directController) Enable(port int, _ *State) error { return Enable(port) }
-func (directController) Restore(_ int, previous *State) error {
-	if previous != nil && previous.Enabled {
+func (directController) Restore(port int, previous *State) error {
+	if supported {
+		current, err := Current()
+		if err != nil {
+			return err
+		}
+		if !current.OwnedBy(port) {
+			return nil
+		}
+	}
+	if previous != nil && (previous.Enabled || previous.ProtocolsKnown) {
 		return Restore(*previous)
 	}
 	return Disable()

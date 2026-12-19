@@ -61,8 +61,8 @@ func applyBackendMemoryLimit() {
 // and core process, while the only window is the NSH frontend. No legacy window
 // or editor is constructed in this mode.
 func runNativeBackend(args []string) error {
-	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
-		return errors.New("NSH desktop backend requires macOS or Windows")
+	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" && runtime.GOOS != "linux" {
+		return errors.New("NSH desktop backend requires macOS, Windows or Linux")
 	}
 	// The macOS hotkey run loop occupies the main OS thread at the end of
 	// startup; pin this goroutine to it now.

@@ -284,7 +284,7 @@ func (m *Manager) Running() bool {
 // probe on every render misclassified a busy privileged daemon as uninstalled.
 func (m *Manager) IsRoot() bool {
 	st, err := m.Status()
-	return err == nil && st.UID == 0 && (st.Socket == "" || st.Socket == m.socket) &&
+	return err == nil && (st.UID == 0 || st.NetAdmin) && (st.Socket == "" || st.Socket == m.socket) &&
 		(st.PID == 0 || process.Alive(st.PID))
 }
 
@@ -300,7 +300,7 @@ func (m *Manager) IsRoot() bool {
 // admin authorization path (Install/Reinstall).
 func (m *Manager) ServiceNeedsUpdate() bool {
 	st, err := m.Status()
-	return err == nil && st.UID == 0 && serviceUpdateRequired(st)
+	return err == nil && (st.UID == 0 || st.NetAdmin) && serviceUpdateRequired(st)
 }
 
 // ServiceVersionSkew is true when the installed service answers with an older
@@ -308,7 +308,7 @@ func (m *Manager) ServiceNeedsUpdate() bool {
 // may soft-suggest reinstall; it must not block TUN or force "重新安装".
 func (m *Manager) ServiceVersionSkew() bool {
 	st, err := m.Status()
-	return err == nil && st.UID == 0 && serviceVersionSkew(st, buildinfo.Version)
+	return err == nil && (st.UID == 0 || st.NetAdmin) && serviceVersionSkew(st, buildinfo.Version)
 }
 
 // serviceUpdateRequired is the security/API gate shared by ServiceNeedsUpdate
@@ -351,7 +351,7 @@ func (m *Manager) ServiceOwnsRuntime() bool {
 		return false
 	}
 	st, err := m.Status()
-	return err == nil && st.UID == 0 && st.Socket == m.socket
+	return err == nil && (st.UID == 0 || st.NetAdmin) && st.Socket == m.socket
 }
 
 // Ensure makes sure a daemon is up. If one is already listening (installed as a
@@ -485,7 +485,7 @@ func (m *Manager) waitServiceReady(timeout time.Duration) error {
 // the recorded process still exists; the status file alone can be a leftover.
 func (m *Manager) serviceInterfaceOutdated() bool {
 	st, err := m.Status()
-	if err != nil || st.UID != 0 || st.Socket != m.socket {
+	if err != nil || (st.UID != 0 && !st.NetAdmin) || st.Socket != m.socket {
 		return false
 	}
 	if st.PID > 0 && !process.Alive(st.PID) {

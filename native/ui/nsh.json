@@ -24,6 +24,7 @@
       "desktop.openURL",
       "desktop.reveal",
       "desktop.window.close",
+      "desktop.window.restart",
       "desktop.window.dirty",
       "desktop.window.repaint",
       "android.session",

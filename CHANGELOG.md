@@ -4,6 +4,7 @@
 
 - 界面运行时升级至 NSH 0.10.0（`138a434`）：同步 macOS/Windows/Android 嵌入 SDK、Windows 宿主 Rust 依赖、bootstrap 校验和与 CI 缓存键；适配 0.10 异步 `computed` 类型重载，修复代理列表在严格类型检查下的空值收窄。
 - 适配 NSH 0.10 更严格的 CSS 样式校验：桌面画布、概览连接卡、组网卡与移动端连接卡改用标准 `ellipse farthest-side` 径向渐变，光晕回到设计约定的右上/左上位置；已在 1060×720、840×560、390×844 的浅色与深色截图中复核。NSH 0.10.0 的 updater 变更主要面向扩展包与 OTA 宿主（`HostProfile` 校验、发行说明语言回退与 macOS 更新替换修复）；Gopurr 继续使用现有签名 Go 更新流程，旧版升级路径与数据保留不变。
+- 新增 Linux GTK 桌面预览（源码构建，`make native-linux`，不进入安装包）：可导入并切换订阅、策略组与模式，支持托盘、MCP、GSettings／Plasma 6 系统代理，以及可选的 systemd TUN 服务。不含 NSH 编辑器、组网界面、全局热键与应用内更新。
 
 ## 0.6.131
 

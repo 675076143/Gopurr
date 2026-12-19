@@ -18,6 +18,7 @@ type Endpoint struct {
 
 // State is what the OS currently has configured.
 type State struct {
+	KDE       [4]string `json:",omitempty"` // Preserve KIO endpoint syntax and proxy mode.
 	Supported bool
 	Enabled   bool
 	Service   string

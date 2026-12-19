@@ -22,12 +22,23 @@ func hasSettings() bool {
 	if os.Getenv("DBUS_SESSION_BUS_ADDRESS") == "" {
 		return false
 	}
+	if plasma {
+		for _, name := range []string{"kreadconfig6", "kwriteconfig6", "dbus-send"} {
+			if _, err := exec.LookPath(name); err != nil {
+				return false
+			}
+		}
+		return true
+	}
 	_, err := setting("get", "", "mode")
 	return err == nil
 }
 func Service() (string, error) {
 	if !supported {
-		return "", errors.New("GSettings proxy schema unavailable")
+		return "", errors.New("desktop proxy provider unavailable")
+	}
+	if plasma {
+		return "kioslaverc", nil
 	}
 	return schema, nil
 }
@@ -48,6 +59,9 @@ func setting(op, proto, key string, value ...string) (string, error) {
 func Current() (State, error) {
 	if !supported {
 		return State{}, nil
+	}
+	if plasma {
+		return kdeCurrent()
 	}
 	mode, err := setting("get", "", "mode")
 	if err != nil {
@@ -99,7 +113,10 @@ func Apply(server string, port int) error {
 	if port < 1 || port > 65535 || strings.ContainsAny(server, "'\\") {
 		return errors.New("invalid proxy endpoint")
 	}
-	s := State{Enabled: true, ProtocolsKnown: true}
+	if plasma {
+		return Restore(kdeState(server, port))
+	}
+	s := State{Service: schema, Enabled: true, ProtocolsKnown: true}
 	for i := range s.Protocols {
 		s.Protocols[i] = Endpoint{Enabled: true, Server: server, Port: port}
 	}
@@ -107,11 +124,25 @@ func Apply(server string, port int) error {
 }
 func Restore(s State) error {
 	if !supported || !s.ProtocolsKnown {
-		return errors.New("missing GSettings proxy state")
+		return errors.New("missing desktop proxy state")
 	}
 	before, err := Current()
 	if err != nil {
 		return err
+	}
+	if before.Service != s.Service {
+		return errors.New("different desktop proxy provider")
+	}
+	if plasma {
+		err = kdeWrite(s.KDE)
+		if err == nil {
+			after, readErr := Current()
+			if readErr == nil && after.KDE == s.KDE {
+				return nil
+			}
+			err = errors.Join(readErr, errors.New("KIO proxy change did not persist"))
+		}
+		return errors.Join(err, kdeWrite(before.KDE))
 	}
 	if err = writeSettings(s); err == nil {
 		var after State
@@ -125,4 +156,15 @@ func Restore(s State) error {
 	}
 	return errors.Join(err, writeSettings(before))
 }
-func Disable() error { _, err := setting("set", "", "mode", "none"); return err }
+func Disable() error {
+	if plasma {
+		s, err := Current()
+		if err != nil {
+			return err
+		}
+		s.KDE[3] = "0"
+		return Restore(s)
+	}
+	_, err := setting("set", "", "mode", "none")
+	return err
+}

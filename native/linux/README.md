@@ -1,6 +1,6 @@
 # Gopurr for Linux
 
-The Rust host mounts the same `native/ui/Desktop.tsx` bundle as the other desktop clients through NSH 0.9.0 (GTK 4 and Pango). The existing Go backend owns profiles, rules, proxy settings and the core. The host communicates over an authenticated Unix socket in a private session directory.
+The Rust host mounts the same `native/ui/Desktop.tsx` bundle as the other desktop clients through NSH 0.10.0 (GTK 4 and Pango). The existing Go backend owns profiles, rules, proxy settings and the core. The host communicates over an authenticated Unix socket in a private session directory.
 
 ## Build and run
 

@@ -1,6 +1,6 @@
 # NSH 原生客户端
 
-这是 Gopurr 的 NSH 原生客户端。macOS 与 Windows 正式构建和发布入口使用八页 NSH 桌面，手机继续 Android 优先。NSH 固定为 **0.11.1 / 9b9260c**，CLI 以及 Apple/Android 嵌入 SDK 下载到仓库内 `.cache/nsh` 并分别验证 SHA-256，不全局安装工具。迁移设计和已运行验证见 [macOS 验收记录](MACOS_MIGRATION.md) 与 [Windows 验收记录](WINDOWS_MIGRATION.md)。
+这是 Gopurr 的 NSH 原生客户端。macOS 与 Windows 正式构建和发布入口使用八页 NSH 桌面，手机继续 Android 优先。NSH 固定为 **0.12.0 / 7b4d3a7**，CLI 以及 Apple/Android 嵌入 SDK 下载到仓库内 `.cache/nsh` 并分别验证 SHA-256，不全局安装工具。迁移设计和已运行验证见 [macOS 验收记录](MACOS_MIGRATION.md) 与 [Windows 验收记录](WINDOWS_MIGRATION.md)。
 
 ## 结构
 
@@ -39,7 +39,7 @@ make native-run           # 构建并打开 macOS 原生预览
 make bundle               # 正式身份的 macOS NSH 应用包（不发布）
 ```
 
-Android 构建需要 JDK 17、Android SDK 36、Build Tools 36.1.0 和 NDK。可通过 `ANDROID_SDK_ROOT`、`ANDROID_NDK_HOME`、`ANDROID_BUILD_TOOLS`、`GOPURR_JAVA_HOME` 指定已有安装。
+Android 构建需要 JDK 17、Android SDK 36、Build Tools 36.1.0 和 NDK。可通过 `ANDROID_SDK_ROOT`、`ANDROID_NDK_HOME`、`ANDROID_BUILD_TOOLS`、`GOPURR_JAVA_HOME` 指定已有安装。NDK 只编译 Go 核心和 JNI。NSH 0.12 的 `libnsh.so` 由官方 `android-link-kit` 按 `App.tsx` 实际引用的部分重新链接，不编译 NSH，也不用 NDK 编这份运行库。嵌入用的 `nsh.aar` 仍提供 Java 运行时。
 
 Android 专用构建启用 mihomo 的 `cmfa` 嵌入模式及 `with_gvisor`。Android 包选择和系统路由由 `VpnService.Builder` 管理，不使用独立命令行核心中需要 root 的系统包清单读取路径；桌面构建标签保持原样。
 

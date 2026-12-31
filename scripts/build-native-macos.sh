@@ -34,9 +34,9 @@ fi
 
 sdk_root="$project_dir/.cache/nsh/nsh"
 nsh="$sdk_root/bin/nsh"
-if [[ ! -x "$nsh" ]]; then
-  NSH_BOOTSTRAP_EMBEDS=none "$project_dir/scripts/bootstrap-nsh.sh" >/dev/null
-fi
+# Bootstrap no-ops when the pinned SDK is already verified, and replaces a
+# cached CLI from an older pin.
+NSH_BOOTSTRAP_EMBEDS=none "$project_dir/scripts/bootstrap-nsh.sh" >/dev/null
 
 export GOPATH="$project_dir/.cache/go"
 export GOMODCACHE="$project_dir/.cache/mod"

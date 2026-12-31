@@ -76,9 +76,10 @@ export JAVA_HOME="$java_home"
 export PATH="$JAVA_HOME/bin:$PATH"
 sdk_dir="$project_dir/.cache/nsh/nsh"
 nsh="$sdk_dir/bin/nsh"
-if [[ ! -x "$nsh" || ! -f "$sdk_dir/embed/android/nsh.aar" ]]; then
-  NSH_BOOTSTRAP_EMBEDS=android "$project_dir/scripts/bootstrap-nsh.sh" >/dev/null
-fi
+# Always re-check the pin. A cached 0.11 tree is still executable, and the
+# link kit is what lets this APK drop unused NSH parts without Rust or the NDK.
+NSH_BOOTSTRAP_EMBEDS=android NSH_BOOTSTRAP_ANDROID_LINK=1 \
+  "$project_dir/scripts/bootstrap-nsh.sh" >/dev/null
 
 clang="$ndk/toolchains/llvm/prebuilt/$ndk_host/bin/$clang_target-clang"
 for required in "$android_jar" "$build_tools/aapt2" "$build_tools/d8" "$build_tools/zipalign" "$build_tools/apksigner" "$clang"; do
@@ -138,8 +139,13 @@ pid_go=$!
 ) &
 pid_java=$!
 
+# Build the asset bundle, then link libnsh.so from the prebuilt android-link-kit.
+# The embed AAR ships every nsh/base part; the link keeps only what App.tsx
+# imports. These two commands share native/ui/.nsh, so they stay in one worker.
+# NSH's own library is not compiled here. The Go core still needs the NDK.
 (
   "$nsh" build native/ui/App.tsx --release --out "$build_dir/ui"
+  "$nsh" package native/ui/App.tsx --target android --abi "$abi" -o "$build_dir/nsh-package"
 ) &
 pid_ui=$!
 
@@ -162,7 +168,12 @@ cp -R "$build_dir/ui/." "$stage/assets/nsh/"
 cp LICENSE THIRD_PARTY_NOTICES.md "$stage/assets/"
 cp -R licenses "$stage/assets/"
 cp "$build_dir/dex/"*.dex "$stage/"
-cp "$build_dir/libgopurr.so" "$build_dir/libgopurrjni.so" "$aar_dir/jni/$abi/libnsh.so" "$stage/lib/$abi/"
+linked="$project_dir/native/ui/.nsh/android/linked/lib/$abi/libnsh.so"
+if [[ ! -f "$linked" ]]; then
+  echo "NSH did not link a tree-shaken libnsh.so for $abi" >&2
+  exit 1
+fi
+cp "$build_dir/libgopurr.so" "$build_dir/libgopurrjni.so" "$linked" "$stage/lib/$abi/"
 cp "$build_dir/base.apk" "$build_dir/unsigned.apk"
 (cd "$stage" && zip -q -r "$build_dir/unsigned.apk" assets lib ./*.dex)
 "$build_tools/zipalign" -P 16 -f 4 "$build_dir/unsigned.apk" "$build_dir/aligned.apk"

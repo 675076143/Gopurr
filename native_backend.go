@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"gopurr/internal/app"
+	"gopurr/internal/applications"
 	"gopurr/internal/autostart"
 	"gopurr/internal/buildinfo"
 	"gopurr/internal/clipboard"
@@ -68,6 +69,7 @@ func runNativeBackend(args []string) error {
 	mainloop.LockMainThread()
 	applyBackendMemoryLimit()
 	fs := flag.NewFlagSet("native-backend", flag.ContinueOnError)
+	stdio := fs.Bool("stdio", false, "Linux packaged desktop over inherited stdin/stdout")
 	home := fs.String("home", "", "private application directory")
 	socket := fs.String("socket", "", "private native socket")
 	tokenFile := fs.String("token-file", "", "session authentication file")
@@ -79,17 +81,58 @@ func runNativeBackend(args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if !filepath.IsAbs(*home) || !filepath.IsAbs(*socket) || !filepath.IsAbs(*tokenFile) || !filepath.IsAbs(*frontend) || *parent <= 1 {
-		return errors.New("absolute home, socket, token-file, frontend and parent are required")
-	}
-	token, err := nativehost.ReadToken(*tokenFile)
-	if err != nil {
-		return err
+	var token string
+	var err error
+	out := os.Stdout
+	if *stdio {
+		if runtime.GOOS != "linux" || *waitForFrontend || *home != "" {
+			return errors.New("stdio requires the standalone Linux data directory")
+		}
+		os.Stdout = os.Stderr
+		configDir, e := os.UserConfigDir()
+		if e != nil {
+			return e
+		}
+		*home = filepath.Join(configDir, "GopurrLab")
+		if *productionHome || standaloneProfile == "production" {
+			*productionHome = true
+			*home = filepath.Join(configDir, "Gopurr")
+		}
+		*parent = os.Getppid()
+		if *parent <= 1 {
+			return errors.New("missing frontend process")
+		}
+		*frontend, err = os.Readlink(fmt.Sprintf("/proc/%d/exe", *parent))
+		if err != nil {
+			return err
+		}
+	} else {
+		if !filepath.IsAbs(*home) || !filepath.IsAbs(*socket) || !filepath.IsAbs(*tokenFile) || !filepath.IsAbs(*frontend) || *parent <= 1 {
+			return errors.New("absolute home, socket, token-file, frontend and parent are required")
+		}
+		token, err = nativehost.ReadToken(*tokenFile)
+		if err != nil {
+			return err
+		}
 	}
 	// The staged updater opens the frontend with these arguments. Backend
 	// socket and authentication values describe this session only.
 	os.Args = []string{*frontend, "--gopurr-home", *home}
 	homeLock, err := nativehost.LockHome(*home)
+	if *stdio && errors.Is(err, nativehost.ErrHomeInUse) {
+		// Only hand off known URLs. Never pass backend or termination flags
+		// from the second frontend to the running desktop.
+		var links []string
+		for _, arg := range fs.Args() {
+			if strings.HasPrefix(arg, "gopurr://") || strings.HasPrefix(arg, "clash://") {
+				links = append(links, arg)
+			}
+		}
+		if e := instance.Signal(*home, links); e != nil {
+			return fmt.Errorf("activate existing desktop: %w", e)
+		}
+		return err // main maps a successful handoff to exit code 23.
+	}
 	if err != nil {
 		return err
 	}
@@ -306,7 +349,7 @@ func runNativeBackend(args []string) error {
 		}()
 	}
 	a.StartBackground()
-	srv, listenErr := nativehost.Listen(*socket, token, func(ctx context.Context, method string, params json.RawMessage) (any, error) {
+	dispatch := func(ctx context.Context, method string, params json.RawMessage) (any, error) {
 		if a.ShuttingDown() && method != "host.ping" && method != "host.events" && method != "host.shutdown" {
 			return nil, errors.New("desktop application is shutting down")
 		}
@@ -314,6 +357,19 @@ func runNativeBackend(args []string) error {
 			return nil, err
 		}
 		switch method {
+		case "desktop.applications.scan":
+			if *stdio && standaloneApps != nil {
+				return standaloneApps(ctx)
+			}
+			return a.NativeCall(ctx, method, params)
+		case "host.tray.available":
+			return standaloneTrayAvailable != nil && standaloneTrayAvailable(), nil
+		case "host.startup":
+			startup := map[string]any{"showWindow": showWindowOnLaunch}
+			if *stdio && *productionHome {
+				startup["legacySize"] = legacyWindowSize(*home)
+			}
+			return startup, nil
 		case "host.tray.menu":
 			return trayMenu.Snapshot(ctx)
 		case "host.tray.activate":
@@ -401,6 +457,8 @@ func runNativeBackend(args []string) error {
 			}
 			app.RunOnMain(func() { a.RunShortcut(shortcuts.Action(p.Action), show) })
 			return map[string]bool{"ok": true}, nil
+		case "host.profile.save":
+			return saveProfileExport(params)
 		case "host.file.open", "host.file.save":
 			return nativeFileDialog(method, params)
 		case "host.clipboard.write":
@@ -431,13 +489,23 @@ func runNativeBackend(args []string) error {
 		default:
 			return a.NativeCall(ctx, method, params)
 		}
-	})
-	if listenErr != nil {
-		return listenErr
 	}
-	serverMu.Lock()
-	server = srv
-	serverMu.Unlock()
+	if *stdio {
+		go func() {
+			if err := serveStdio(os.Stdin, out, dispatch); err != nil {
+				log.Print(err)
+			}
+			requestStop()
+		}()
+	} else {
+		srv, listenErr := nativehost.Listen(*socket, token, dispatch)
+		if listenErr != nil {
+			return listenErr
+		}
+		serverMu.Lock()
+		server = srv
+		serverMu.Unlock()
+	}
 	// Backends up to 0.6.111 left a native-session.json record behind so a
 	// relaunched frontend could reattach after a lightweight exit. This
 	// backend never reattaches; the home lock above guarantees any record
@@ -577,4 +645,25 @@ func prepareNativeHome(home string) error {
 		return securefs.WriteFile(path, body, 0600)
 	}
 	return errors.New("could not reserve a private desktop proxy port")
+}
+
+var standaloneTrayAvailable func() bool
+var standaloneApps func(context.Context) ([]applications.Application, error)
+
+// Set only in the production Linux package. Lab builds keep their private home.
+var standaloneProfile = "lab"
+
+// Save the composed YAML only after the native picker has confirmed a destination.
+func saveProfileExport(params json.RawMessage) (any, error) {
+	var p struct {
+		Path    string `json:"path"`
+		Content string `json:"content"`
+	}
+	if err := json.Unmarshal(params, &p); err != nil {
+		return nil, err
+	}
+	if !filepath.IsAbs(p.Path) || strings.TrimSpace(p.Content) == "" {
+		return nil, errors.New("missing export path or profile content")
+	}
+	return nil, securefs.WriteFile(p.Path, []byte(p.Content), 0600)
 }

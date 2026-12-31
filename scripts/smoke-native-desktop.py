@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the shipped NSH desktop backend and real core in an isolated home.
 
-All requests use this process's private authenticated Unix socket. The fixture
+Requests use a private Unix socket or the Linux runner's inherited pipes. The fixture
 never installs a service, toggles system proxy/TUN, opens installed profiles, or
 uses an external network destination. The macOS backend needs a GUI session.
 """
@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import select
 import shutil
 import socket
 import subprocess
@@ -35,11 +36,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, default=Path(__file__).resolve().parents[1] / "bin/native/Gopurr.app")
     parser.add_argument("--keep-home", action="store_true", help="retain this run's isolated directory for inspection")
+    parser.add_argument("--stdio", action="store_true", help="test the Linux NSH package")
     args = parser.parse_args()
     bundle = args.bundle.resolve()
     backend = bundle / "Contents/Resources/gopurr-desktop"
     frontend = bundle / "Contents/MacOS/GopurrNative"
-    if not frontend.is_file():
+    if args.stdio:
+        backend = bundle / "nsh/assets/gopurr-desktop"
+        frontend = bundle / "GopurrLab"
+    elif not frontend.is_file():
         # The bundle's executable is authoritative if its name changes.
         import plistlib
         with (bundle / "Contents/Info.plist").open("rb") as source:
@@ -47,7 +52,7 @@ def main():
     assert backend.is_file() and frontend.is_file(), "Build the native desktop bundle first"
     directory = Path(tempfile.mkdtemp(prefix="gp-native-", dir="/tmp"))
     directory.chmod(0o700)
-    home = directory / "home"
+    home = directory / ("GopurrLab" if args.stdio else "home")
     home.mkdir(mode=0o700)
     # Seed a loopback-only local document before startup, so the legacy demo's
     # automatic latency group cannot contact its public URL during this test.
@@ -63,6 +68,10 @@ def main():
     log_path = directory / "backend.log"
     env = {key: value for key, value in os.environ.items() if not key.startswith("GOPURR_")}
     env.update(GOPURR_HOME=str(home), GOPURR_AUTOSTART="1", GOPURR_TUN="0")
+    if args.stdio:
+        env.update(HOME=str(directory), XDG_CONFIG_HOME=str(directory),
+                   XDG_DATA_HOME=str(directory / "data"), XDG_CACHE_HOME=str(directory / "cache"))
+    sequence = 0
     process = None
     server = None
     ready = False
@@ -78,19 +87,34 @@ def main():
                    "desktop.profiles.get", "desktop.profiles.export", "desktop.profiles.activate", "desktop.profiles.aggregate",
                    "desktop.group.select", "desktop.rules.save", "desktop.library.save",
                    "desktop.backup.export", "desktop.backup.inspect", "desktop.prefs.save"}
+        if args.stdio:
+            allowed.update({"host.events", "host.visible", "desktop.kernel.toggle"})
         assert method in allowed, f"Smoke test does not permit {method}"
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-            connection.settimeout(timeout)
-            connection.connect(str(socket_path))
-            connection.sendall(json.dumps({"token": token, "method": method, "params": params or {}}).encode() + b"\n")
-            response = b""
-            while True:
-                part = connection.recv(65536)
-                if not part:
-                    break
-                response += part
-                assert len(response) <= 32 << 20, "Oversized desktop response"
+        nonlocal sequence
+        if args.stdio:
+            sequence += 1
+            process.stdin.write(json.dumps(dict(id=sequence, method=method, params=params or {})).encode()+b"\n")
+            process.stdin.flush()
+            if not select.select([process.stdout], [], [], timeout)[0]:
+                raise TimeoutError(method)
+            response = process.stdout.readline((32 << 20) + 1)
+        else:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+                connection.settimeout(timeout)
+                connection.connect(str(socket_path))
+                connection.sendall(json.dumps({"token": token, "method": method, "params": params or {}}).encode() + b"\n")
+                response = b""
+                while True:
+                    part = connection.recv(65536)
+                    if not part:
+                        break
+                    response += part
+                    assert len(response) <= 32 << 20, "Oversized desktop response"
         reply = json.loads(response)
+        if args.stdio:
+            assert reply["id"] == sequence
+            if reply.get("error"):
+                reply["error"] = {"message": reply["error"]}
         if expected_error:
             assert reply.get("error"), f"{method} unexpectedly accepted invalid input"
             return reply["error"]
@@ -121,14 +145,30 @@ def main():
 
     try:
         with log_path.open("wb") as log:
-            process = subprocess.Popen([str(backend), "--native-backend", "--home", str(home),
-                                        "--socket", str(socket_path), "--token-file", str(token_path),
-                                        "--frontend", str(frontend), "--parent", str(os.getpid())],
-                                       env=env, stdout=log, stderr=subprocess.STDOUT)
-        eventually(lambda: socket_path.is_socket() and request("host.ping")["ready"])
+            if args.stdio:
+                process = subprocess.Popen([str(backend), "--native-backend", "--stdio"],
+                                           env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
+            else:
+                process = subprocess.Popen([str(backend), "--native-backend", "--home", str(home),
+                                            "--socket", str(socket_path), "--token-file", str(token_path),
+                                            "--frontend", str(frontend), "--parent", str(os.getpid())],
+                                           env=env, stdout=log, stderr=subprocess.STDOUT)
+        eventually(lambda: (args.stdio or socket_path.is_socket()) and request("host.ping")["ready"])
         ready = True
         eventually(lambda: snapshot()["status"]["kernel"] and not snapshot()["status"]["busy"])
         summary["realCore"] = True
+        if args.stdio:
+            request("host.visible", {"visible": False})
+            request("host.visible", {"visible": True})
+            request("desktop.prefs.save", {"prefs": {"sidebarCollapsed": True}})
+            events = request("host.events", {"after": 0, "waitMs": 500})
+            assert any(e["kind"] == "prefs" and e["value"]["sidebarCollapsed"] for e in events)
+            summary["preferenceEvent"] = True
+            request("desktop.kernel.toggle")
+            eventually(lambda: not snapshot()["status"]["kernel"] and not snapshot()["status"]["busy"])
+            request("desktop.kernel.toggle")
+            eventually(lambda: snapshot()["status"]["kernel"] and not snapshot()["status"]["busy"])
+            summary["kernelToggle"] = True
         initial = snapshot()
         assert initial["profiles"] == [], "Fixture opened an installed profile store"
         port = int(initial["network"]["mixedPort"])
@@ -224,6 +264,14 @@ def main():
             probe.settimeout(1)
             assert probe.connect_ex(("127.0.0.1", port)) != 0, "Owned core listener survived shutdown"
         summary["cleanShutdown"] = True
+        if args.stdio:
+            with log_path.open("ab") as log:
+                process = subprocess.Popen([str(backend), "--native-backend", "--stdio"],
+                                           env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
+            assert request("desktop.profiles.get", {"id": first["id"]})["content"] == before["content"]
+            request("host.shutdown")
+            assert process.wait(timeout=15) == 0
+            summary["restartPersistence"] = True
         print(json.dumps(summary, ensure_ascii=False))
     except BaseException:
         if log_path.exists():

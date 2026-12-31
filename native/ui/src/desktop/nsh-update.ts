@@ -4,8 +4,11 @@ import { hasUnsavedDesktopDraft } from "./drafts";
 import { tr } from "../i18n";
 
 // Keep Gopurr's existing dialog. NSH owns the feed, trust, transfer and installation.
-export function desktopUpdater(publish: (state: any) => void) {
-  const enabled = host.params.signedUpdates === true;
+export function desktopUpdater(
+  publish: (state: any) => void,
+  enabled = host.params.signedUpdates === true,
+  restart: () => Promise<unknown> = () => host.call("desktop.window.restart",{}),
+) {
   let status: any = {enabled, visible:false, phase:"idle"};
   let transfer: AbortController | undefined;
   let generation = 0;
@@ -88,7 +91,7 @@ export function desktopUpdater(publish: (state: any) => void) {
         case "desktop.update.restart":
           if (status.phase !== "ready") return;
           if (hasUnsavedDesktopDraft()) throw new Error(tr("请先保存编辑内容","Save your changes first"));
-          await host.call("desktop.window.restart",{});
+          await restart();
           break;
         case "desktop.update.hide": set({visible:false}); break;
         case "desktop.update.show": set({visible:true}); break;

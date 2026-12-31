@@ -1,5 +1,9 @@
 # 更新记录
 
+## 0.6.153
+
+- 升级到 NSH 0.12.0（`7b4d3a7`）：同步 macOS、Windows、Linux 原生宿主 Rust 依赖与锁文件、CLI 及 Apple/Android 嵌入 SDK 校验和、CI 缓存键。桌面宿主继续只启用界面用到的特性，并为 Windows 补上 `plot`。Android 的 `libnsh.so` 改为用官方 link kit 按 `App.tsx` 的引用重链，arm64 库从约 59MB 降到约 29MB，去掉图表、终端、着色器等 21 个未使用部分；Go 核心仍用 NDK 编译。
+
 ## 0.6.152
 
 - 升级到 NSH 0.11.1（`9b9260c`）：同步 macOS、Windows、Linux 原生宿主 Rust 依赖与锁文件、CLI 及 Apple/Android 嵌入 SDK 校验和、CI 缓存键。该版本是 0.11 的性能与修复发布，不新增也不移除公开 API。

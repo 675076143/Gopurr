@@ -187,6 +187,13 @@ test("batch delay flushes buffered results on completion and on cancellation wit
   let startedSlowCalls = 0;
   let finishedBeforeCancel = 0;
   let cancelRequested = false;
+  // A host setTimeout uses wall time, not the app's manual clock. On a slow
+  // runner those probes finish before the stop click, and the same button
+  // starts a new run. Hold them until that click has landed.
+  let releaseSlow: () => void = () => {};
+  const slowGate = new Promise<void>((resolve) => {
+    releaseSlow = resolve;
+  });
 
   const app = await open("../../Desktop.tsx", {
     host: makePerfHost({
@@ -199,7 +206,7 @@ test("batch delay flushes buffered results on completion and on cancellation wit
           return { [name]: { delay: 20 + idx } };
         }
         startedSlowCalls++;
-        await new Promise((resolve) => setTimeout(resolve, 600));
+        await slowGate;
         if (!cancelRequested) finishedBeforeCancel++;
         return { [name]: { delay: 999 } };
       },
@@ -215,10 +222,11 @@ test("batch delay flushes buffered results on completion and on cancellation wit
   const startPress = app.press("id:test-group-btn");
   await app.waitUntil(() => completedBeforeCancel === 3 && startedSlowCalls > 0);
 
-  // A slow runner can finish the 600ms requests before this press. Those
-  // results are allowed. Results that finish after the cancel must not appear.
   cancelRequested = true;
-  await app.press("id:test-group-btn");
+  const stopPress = app.press("id:test-group-btn");
+  await app.waitUntil(() => app.shows("text:测试本组"));
+  releaseSlow();
+  await stopPress;
   await startPress;
 
   // Results completed before stopTesting() must be flushed synchronously on cancel

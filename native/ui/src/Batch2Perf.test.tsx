@@ -614,6 +614,13 @@ test("mobile Nodes page batch delay flushes synchronously on cancellation withou
   let startedSlow = 0;
   let finishedBeforeCancel = 0;
   let cancelRequested = false;
+  // A host setTimeout uses wall time, not the app's manual clock. On a slow
+  // runner those probes finish before the stop click, and the same button
+  // starts a new run. Hold them until that click has landed.
+  let releaseSlow: () => void = () => {};
+  const slowGate = new Promise<void>((resolve) => {
+    releaseSlow = resolve;
+  });
 
   const app = await open("../App.tsx", {
     host: {
@@ -640,7 +647,7 @@ test("mobile Nodes page batch delay flushes synchronously on cancellation withou
               return { result: { name, delay: 20 + idx } };
             }
             startedSlow++;
-            await new Promise(resolve => setTimeout(resolve, 600));
+            await slowGate;
             if (!cancelRequested) finishedBeforeCancel++;
             return { result: { name, delay: 999 } };
           }
@@ -660,10 +667,11 @@ test("mobile Nodes page batch delay flushes synchronously on cancellation withou
   const startPress = app.press("id:test-group");
   await app.waitUntil(() => completedFast === 3 && startedSlow > 0);
 
-  // A slow runner can finish the 600ms requests before this press. Those
-  // results are allowed. Results that finish after the cancel must not appear.
   cancelRequested = true;
-  await app.press("id:test-group");
+  const stopPress = app.press("id:test-group");
+  await app.waitUntil(() => app.shows("text:Test group"));
+  releaseSlow();
+  await stopPress;
   await startPress;
 
   expect(app.shows("text:Test group")).toBe(true);

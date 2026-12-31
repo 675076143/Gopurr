@@ -4,10 +4,13 @@ import { setAppLanguage, tr } from "../i18n";
 import { mergeDesktopSnapshot } from "./snapshot";
 import type { DesktopSnapshot, Page } from "./types";
 export const desktopPlatform = signal(String(host.params.platform??"darwin"));
-export const page = signal<Page>((["overview","subs","proxies","conns","mesh","rules","logs","settings"].includes(String(host.params.page)) ? host.params.page : "overview") as Page);
+export function isDesktopPage(value:unknown):value is Page {
+  return typeof value==="string" && ["overview","subs","proxies","conns","mesh","rules","logs","settings"].includes(value);
+}
+export const page = signal<Page>(isDesktopPage(host.params.page) ? host.params.page : "overview");
 export const state = signal<DesktopSnapshot>({apiVersion:2,status:{traffic:{}},prefs:{},network:{},features:{},profiles:[],groups:[],history:[],service:{},capabilities:{}});
 export const snapshot = state;
-const updater = host.params.nshUpdates === true
+let updater = host.params.nshUpdates === true
   ? desktopUpdater(update => state.set({...state(),update})) : undefined;
 export const busy = signal("");
 export const error = signal("");
@@ -22,18 +25,27 @@ export const chromeInset = signal(Math.max(0,Number(host.params.nativeTitlebarIn
 export const chromeHeight = signal(Math.max(38,Number(host.params.nativeTitlebarHeight??38)));
 export let scopeId = "";
 type Transport = (method:string,params:any)=>Promise<any>;
-let previewTransport:Transport|undefined;
+let desktopTransport:Transport|undefined;
+let platformTransport:Transport|undefined;
 let refreshing=false;
 let refreshPending=false;
 let activeRefresh:Promise<void>|undefined;
-export function usePreviewTransport(transport:Transport) { previewTransport=transport; }
+export function useDesktopTransport(business:Transport, platform:Transport, signedUpdates=false) {
+  if (signedUpdates) {
+    updater=desktopUpdater(update=>state.set({...state(),update}),true,
+      ()=>platform("desktop.window.restart",{}));
+  }
+  desktopTransport=business;
+  platformTransport=platform;
+}
+export function usePreviewTransport(transport:Transport) { useDesktopTransport(transport,transport); }
 export async function nativeCall<T=any>(method:string,params:any={}):Promise<T> {
-  if(previewTransport) return previewTransport(method,params);
+  if(platformTransport) return platformTransport(method,params);
   return await host.call(method,params,{timeout:0}) as T;
 }
 export async function call<T=any>(method:string,params:any={}):Promise<T> {
-  if(previewTransport) return previewTransport(method,params);
   if(updater && method.startsWith("desktop.update.")) return await updater.command(method) as T;
+  if(desktopTransport) return desktopTransport(method,params);
   if(!host.available()) throw new Error("Launch Gopurr from its native desktop app.");
   const reply=await host.call("desktop.dispatch",{method,params},{timeout:0}) as {result?:T;error?:{message:string}|string};
   if(reply.error) throw new Error(typeof reply.error==="string"?reply.error:reply.error.message);
@@ -115,5 +127,17 @@ export function clearTransientError() {
   transientError.set("");
 }
 export function listenDesktopEvents() {
- cleanup(host.on("desktop.event",(payload)=>{const e=payload as {kind:string;value:any};if(e.kind==="show"&&e.value?.page)navigate(e.value.page);if(e.kind==="import"){pendingImport.set(e.value);navigate("subs");}if(e.kind==="closeRequested")closeRequested.set(true);if(e.kind==="chrome"){if(typeof e.value?.left==="number"&&Number.isFinite(e.value.left))chromeInset.set(Math.max(0,e.value.left));if(typeof e.value?.height==="number"&&Number.isFinite(e.value.height))chromeHeight.set(Math.max(38,e.value.height));}if(e.kind==="error")error.set(String(e.value));if(e.kind==="prefs")void refresh().catch(v=>error.set(String(v)));}));
+ if(!desktopTransport) cleanup(host.on("desktop.event",handleDesktopEvent));
+}
+export function handleDesktopEvent(payload:unknown) {
+ const e=payload as {kind:string;value:any};
+ if(e.kind==="show"&&e.value?.page)navigate(e.value.page);
+ if(e.kind==="import"){pendingImport.set(e.value);navigate("subs");}
+ if(e.kind==="closeRequested")closeRequested.set(true);
+ if(e.kind==="chrome"){
+   if(typeof e.value?.left==="number"&&Number.isFinite(e.value.left))chromeInset.set(Math.max(0,e.value.left));
+   if(typeof e.value?.height==="number"&&Number.isFinite(e.value.height))chromeHeight.set(Math.max(38,e.value.height));
+ }
+ if(e.kind==="error")error.set(String(e.value));
+ if(e.kind==="prefs")void refresh().catch(v=>error.set(String(v)));
 }

@@ -16,7 +16,11 @@ func set(enabled bool, executable string) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(dir, "autostart", "io.github.csic21.Gopurr.desktop")
+	entryID := "io.github.csic21.Gopurr.desktop"
+	if filepath.Base(executable) == "GopurrLab" {
+		entryID = "io.github.gopurr.stdio.lab.desktop"
+	}
+	path := filepath.Join(dir, "autostart", entryID)
 	if !enabled {
 		err = os.Remove(path)
 		if errors.Is(err, os.ErrNotExist) {

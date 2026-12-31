@@ -30,3 +30,20 @@ func TestLinuxDesktopEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStandaloneAutostartSeparate(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	if err := set(true, "/opt/Gopurr"); err != nil {
+		t.Fatal(err)
+	}
+	for _, enabled := range []bool{true, false} {
+		if err := set(enabled, "/opt/GopurrLab"); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, "autostart", "io.github.csic21.Gopurr.desktop"))
+		if err != nil || !strings.Contains(string(b), "/opt/Gopurr\"") {
+			t.Fatal(string(b), err)
+		}
+	}
+}

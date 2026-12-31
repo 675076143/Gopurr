@@ -14,8 +14,8 @@ jobs:
     timeout-minutes: 45
     env:
       RELEASE_TAG: ${{ inputs.tag }}
-      CARGO_TARGET_DIR: ${{ github.workspace }}/.cache/target
-      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      GOMODCACHE: ${{ github.workspace }}/.cache/mod
+      GOCACHE: ${{ github.workspace }}/.cache/build
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -30,28 +30,22 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: Install GTK and compiler dependencies
+      - name: Install Linux desktop and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-4-dev libclang-dev clang pkg-config
-          rustup update stable --no-self-update
-          rustup default stable
-      - name: Build and test Linux desktop
+          sudo apt-get install -y libgtk-4-dev pkg-config xvfb xauth dbus-daemon libgl1-mesa-dri
+      - name: Build Linux release with the prebuilt NSH runner
         run: |
-          if [[ -n "$RELEASE_TAG" ]]; then
-            GOPURR_NSH_PUBLIC_KEY=$(jq -er '.updater.publicKey | select(length > 0)' native/ui/nsh.json)
-            export GOPURR_NSH_PUBLIC_KEY
-          fi
-          make native-linux
-          cargo test --manifest-path native/linux/Cargo.toml --locked --release --all-targets
-          test -x bin/linux/gopurr-desktop
-          test -s bin/linux/nsh/bundle.nshc
-      - name: Package Linux desktop
+          make native-linux-release
+          go test -tags standalone,with_gvisor . ./internal/autostart ./internal/nativehost ./internal/applications ./internal/service ./internal/kernel
+      - name: Verify signed update, restart and backend reconnect
+        run: python3 scripts/smoke-linux-update.py
+      - name: Collect Linux archive
         if: inputs.tag != ''
         run: |
-          version=$(python3 -c 'import json; print(json.load(open("native/ui/nsh.json"))["version"])')
+          version=$(jq -er .version native/ui/nsh.json)
           test "v$version" = "$RELEASE_TAG"
-          tar -czf "Gopurr-$version-linux-x86_64.tar.gz" -C bin linux
+          cp ".cache/release-linux/Gopurr-$version-linux-x86_64.tar.gz" .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: inputs.tag != ''
         with:

@@ -141,3 +141,9 @@ native-linux: native-desktop-ui
 	install -m644 internal/brand/{icon,tray}.png bin/linux/
 	install -m644 native/linux/{gopurr@.service,README.md} bin/linux/
 	python3 native/linux/package.py
+
+.PHONY: native-linux-release
+native-linux-release: export NSH_BOOTSTRAP_EMBEDS := none
+native-linux-release: native-tools
+	python3 native/ui/sync-assets.py
+	scripts/standalone-linux.sh --release

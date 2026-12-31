@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -71,7 +72,8 @@ func TestProfileSave(t *testing.T) {
 	if b, err := os.ReadFile(path); err != nil || string(b) != body {
 		t.Fatal(string(b), err)
 	}
-	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0600 {
+	// Windows privacy is a DACL, not a POSIX mode. Go reports a regular file as 0666.
+	if info, err := os.Stat(path); err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0600) {
 		t.Fatal(info, err)
 	}
 }

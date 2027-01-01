@@ -195,35 +195,7 @@ func runNativeBackend(args []string) error {
 		show()
 		return nil
 	}
-	var requestStop func()
-	activate := func(args []string) {
-		app.RunOnMain(func() {
-			for _, arg := range args {
-				if arg == "--native-quit" {
-					a.SetQuitHandler(nil)
-					requestStop()
-					return
-				}
-			}
-			for _, arg := range args {
-				if strings.HasPrefix(arg, "gopurr://") || strings.HasPrefix(arg, "clash://") {
-					if err := importURL(arg); err != nil {
-						events.Add("error", err.Error())
-					}
-				}
-			}
-			for _, arg := range args {
-				if arg == "--autostart" {
-					return
-				}
-			}
-			show()
-		})
-	}
-	stopInstance, err := instance.Listen(*home, activate)
-	if err != nil {
-		return err
-	}
+	var stopInstance func()
 	var (
 		serverMu    sync.Mutex
 		server      *nativehost.Server
@@ -239,7 +211,9 @@ func runNativeBackend(args []string) error {
 				_ = s.Close()
 				_ = nativehost.CleanupSession(*socket, *tokenFile, token)
 			}
-			stopInstance()
+			if stopInstance != nil {
+				stopInstance()
+			}
 			_ = homeLock.Close()
 		})
 	}
@@ -312,7 +286,7 @@ func runNativeBackend(args []string) error {
 			shutdownWaiters = nil
 		})
 	}
-	requestStop = func() {
+	requestStop := func() {
 		go func() {
 			done := make(chan error, 1)
 			app.RunOnMain(func() { beginShutdown(done) })
@@ -323,6 +297,34 @@ func runNativeBackend(args []string) error {
 				app.RunOnMain(show)
 			}
 		}()
+	}
+	activate := func(args []string) {
+		app.RunOnMain(func() {
+			for _, arg := range args {
+				if arg == "--native-quit" {
+					a.SetQuitHandler(nil)
+					requestStop()
+					return
+				}
+			}
+			for _, arg := range args {
+				if strings.HasPrefix(arg, "gopurr://") || strings.HasPrefix(arg, "clash://") {
+					if err := importURL(arg); err != nil {
+						events.Add("error", err.Error())
+					}
+				}
+			}
+			for _, arg := range args {
+				if arg == "--autostart" {
+					return
+				}
+			}
+			show()
+		})
+	}
+	stopInstance, err = instance.Listen(*home, activate)
+	if err != nil {
+		return err
 	}
 	mainloop.SetTerminateHandler(requestStop)
 	defer mainloop.SetTerminateHandler(nil)

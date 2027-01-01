@@ -207,11 +207,16 @@ function refreshTray() {
   if (refreshing) { refreshAgain=true; return; }
   refreshing=true;
   void request("host.tray.menu").then(items=>{
-    if (!closing && !stopped) Tray.set({icon,tooltip:"Gopurr",onClick:show,menu:trayItems(items)});
+    if (!closing && !stopped) Tray.set({...trayOptions(),menu:trayItems(items)});
   }).catch(report).finally(()=>{
     refreshing=false;
     if (refreshAgain) { refreshAgain=false; refreshTray(); }
   });
+}
+
+function trayOptions() {
+  return {icon,tooltip:"Gopurr",onClick:show,
+    onAvailable:()=>trayChanged(true),onUnavailable:()=>trayChanged(false)};
 }
 
 function Root() {
@@ -229,8 +234,7 @@ function Root() {
     }
   });
   Application.on("reopen",show);
-  const tray={icon,tooltip:"Gopurr",onClick:show,
-    onAvailable:()=>trayChanged(true),onUnavailable:()=>trayChanged(false),menu:[
+  const tray={...trayOptions(),menu:[
     {label:"Gopurr",onSelect:show},
     {label:tr("退出 Gopurr","Quit Gopurr"),onSelect:()=>void shutdown()},
   ]};

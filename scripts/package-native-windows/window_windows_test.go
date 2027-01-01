@@ -325,7 +325,7 @@ func verifyWindowsAutoLaunch(t *testing.T, s windowsSession, frontend string) {
 	windowsMust(t, s, "desktop.prefs.save", map[string]any{"prefs": map[string]any{"autoLaunch": true}})
 	value, _, err := key.GetStringValue("Gopurr")
 	if err != nil || value != `"`+frontend+`" --autostart` {
-		t.Fatalf("login entry did not select the Rust frontend: %q %v", value, err)
+		t.Fatalf("login entry did not select the Go launcher: %q %v", value, err)
 	}
 	windowsMust(t, s, "desktop.prefs.save", map[string]any{"prefs": map[string]any{"autoLaunch": false}})
 	if _, _, err := key.GetStringValue("Gopurr"); err != registry.ErrNotExist {

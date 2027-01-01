@@ -5,6 +5,7 @@ package main
 
 import (
 	"archive/tar"
+	"bytes"
 	"crypto/ed25519"
 	"debug/buildinfo"
 	"debug/macho"
@@ -177,7 +178,7 @@ func validateBundle(o options, c config, inspect inspectors) error {
 		return fmt.Errorf("NSH host: %w", err)
 	}
 	if _, err := inspect.buildInfo(main); err == nil {
-		return errors.New("NSH host: expected the native Rust AppKit host; refusing a Go executable")
+		return errors.New("NSH host: expected the packaged NSH runner; refusing a Go executable")
 	}
 	if err := validateMachO(helper, false); err != nil {
 		return fmt.Errorf("desktop helper: %w", err)
@@ -200,24 +201,25 @@ func validateBundle(o options, c config, inspect inspectors) error {
 		return errors.New("embedded NSH app identity mismatch")
 	}
 	var caps struct {
-		Host []string `json:"host"`
+		Process json.RawMessage `json:"process"`
 	}
 	if err := readJSON(filepath.Join(resources, "capabilities.json"), &caps); err != nil {
 		return err
 	}
-	found := false
-	for _, v := range caps.Host {
-		found = found || v == "desktop.dispatch"
+	if len(caps.Process) == 0 || caps.Process[0] != '{' {
+		return errors.New("missing NSH process capability")
 	}
-	if !found {
-		return errors.New("NSH bundle lacks the desktop.dispatch capability; refusing a mobile or legacy UI")
+	asset := filepath.Join(resources, "assets/gopurr-desktop")
+	if err := validateMachO(asset, false); err != nil {
+		return err
 	}
-	js, err := os.ReadFile(filepath.Join(resources, "bundle.js"))
+	backend, err := os.ReadFile(helper)
 	if err != nil {
 		return err
 	}
-	if !strings.Contains(string(js), "desktop-nav-") || !strings.Contains(string(js), "desktop.dispatch") {
-		return errors.New("NSH bundle is not the desktop UI")
+	embedded, err := os.ReadFile(asset)
+	if err != nil || !bytes.Equal(backend, embedded) {
+		return errors.New("embedded Go backend differs from release helper")
 	}
 	for _, name := range []string{"Contents/Resources/TrayTemplate.png", "Contents/Resources/nsh/bundle.nshc", "Contents/Resources/LICENSE", "Contents/Resources/THIRD_PARTY_NOTICES.md"} {
 		fi, e := os.Lstat(filepath.Join(o.app, name))

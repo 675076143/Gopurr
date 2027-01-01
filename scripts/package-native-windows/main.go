@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"debug/buildinfo"
 	"debug/pe"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -20,7 +19,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode/utf16"
 
 	"github.com/klauspost/compress/gzip"
 )
@@ -111,7 +109,7 @@ func validate(root string, c config, release bool) error {
 	if !info.IsDir() {
 		return errors.New("installation must be a real directory")
 	}
-	required := []string{"Gopurr.exe", "gopurr-desktop.exe", "Uninstall.exe", "Gopurr.ico", "tray-windows-light.ico", "tray-windows-dark.ico", "native-build.json", "nsh/bundle.nshc", "nsh/app.json", "nsh/capabilities.json", "LICENSE", "THIRD_PARTY_NOTICES.md"}
+	required := []string{"Gopurr.exe", "GopurrUI.exe", "nsh/assets/gopurr-desktop.exe", "gopurr-desktop.exe", "Uninstall.exe", "Gopurr.ico", "tray-windows-light.ico", "tray-windows-dark.ico", "native-build.json", "nsh/bundle.nshc", "nsh/app.json", "nsh/capabilities.json", "LICENSE", "THIRD_PARTY_NOTICES.md"}
 	for _, name := range required {
 		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(name)))
 		if err != nil {
@@ -132,7 +130,7 @@ func validate(root string, c config, release bool) error {
 	}); err != nil {
 		return err
 	}
-	for _, name := range []string{"Gopurr.exe", "gopurr-desktop.exe"} {
+	for _, name := range []string{"Gopurr.exe", "GopurrUI.exe", "nsh/assets/gopurr-desktop.exe", "gopurr-desktop.exe"} {
 		binary, err := pe.Open(filepath.Join(root, name))
 		if err != nil {
 			return err
@@ -157,8 +155,11 @@ func validate(root string, c config, release bool) error {
 	if err != nil {
 		return err
 	}
-	if resourceString(host, "FileDescription") != "Gopurr NSH Desktop" || resourceString(host, "ProductVersion") != c.Version {
-		return errors.New("frontend NSH identity/version does not match the backend release")
+	for _, name := range []string{"gopurr-desktop.exe", "nsh/assets/gopurr-desktop.exe"} {
+		data, err := os.ReadFile(filepath.Join(root, name))
+		if err != nil || !bytes.Equal(host, data) {
+			return fmt.Errorf("inconsistent Go executable %s", name)
+		}
 	}
 
 	var m marker
@@ -352,31 +353,4 @@ func packageDirectoryWithLevel(root, out string, c config, level int) error {
 	}
 	fmt.Printf("Wrote NSH Windows update archive (%d bytes): %s\n", info.Size(), name)
 	return nil
-}
-
-// Read the UTF-16 string-table values emitted by winresource in the PE resource
-// section. Release versions are ASCII semver; embedded NULs are never accepted.
-func resourceString(data []byte, key string) string {
-	words := utf16.Encode([]rune(key + "\x00"))
-	pattern := make([]byte, len(words)*2)
-	for i, w := range words {
-		binary.LittleEndian.PutUint16(pattern[i*2:], w)
-	}
-	offset := bytes.Index(data, pattern)
-	if offset < 0 {
-		return ""
-	}
-	offset += len(pattern)
-	// VERSIONINFO aligns values to a DWORD after the key's terminating NUL.
-	offset = (offset + 3) &^ 3
-	var value []uint16
-	for offset+1 < len(data) && len(value) < 256 {
-		w := binary.LittleEndian.Uint16(data[offset:])
-		if w == 0 {
-			return string(utf16.Decode(value))
-		}
-		value = append(value, w)
-		offset += 2
-	}
-	return ""
 }

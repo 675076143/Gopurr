@@ -69,7 +69,7 @@ func runNativeBackend(args []string) error {
 	mainloop.LockMainThread()
 	applyBackendMemoryLimit()
 	fs := flag.NewFlagSet("native-backend", flag.ContinueOnError)
-	stdio := fs.Bool("stdio", false, "Linux packaged desktop over inherited stdin/stdout")
+	stdio := fs.Bool("stdio", false, "Packaged desktop over inherited stdin/stdout")
 	home := fs.String("home", "", "private application directory")
 	socket := fs.String("socket", "", "private native socket")
 	tokenFile := fs.String("token-file", "", "session authentication file")
@@ -85,8 +85,8 @@ func runNativeBackend(args []string) error {
 	var err error
 	out := os.Stdout
 	if *stdio {
-		if runtime.GOOS != "linux" || *waitForFrontend || *home != "" {
-			return errors.New("stdio requires the standalone Linux data directory")
+		if *frontend != "" || *waitForFrontend || *home != "" {
+			return errors.New("stdio requires the standalone data directory")
 		}
 		os.Stdout = os.Stderr
 		configDir, e := os.UserConfigDir()
@@ -102,7 +102,7 @@ func runNativeBackend(args []string) error {
 		if *parent <= 1 {
 			return errors.New("missing frontend process")
 		}
-		*frontend, err = os.Readlink(fmt.Sprintf("/proc/%d/exe", *parent))
+		*frontend, err = standaloneFrontend(*parent)
 		if err != nil {
 			return err
 		}
@@ -363,7 +363,7 @@ func runNativeBackend(args []string) error {
 			}
 			return a.NativeCall(ctx, method, params)
 		case "host.tray.available":
-			return standaloneTrayAvailable != nil && standaloneTrayAvailable(), nil
+			return runtime.GOOS != "linux" || (standaloneTrayAvailable != nil && standaloneTrayAvailable()), nil
 		case "host.startup":
 			startup := map[string]any{"showWindow": showWindowOnLaunch}
 			if *stdio && *productionHome {
@@ -491,6 +491,13 @@ func runNativeBackend(args []string) error {
 		}
 	}
 	if *stdio {
+		if fixtureRPC != nil {
+			closeFixture, err := fixtureRPC(*home, *parent, dispatch)
+			if err != nil {
+				return err
+			}
+			defer closeFixture()
+		}
 		go func() {
 			if err := serveStdio(os.Stdin, out, dispatch); err != nil {
 				log.Print(err)
@@ -651,6 +658,8 @@ var standaloneTrayAvailable func() bool
 var standaloneApps func(context.Context) ([]applications.Application, error)
 
 // Set only in the production Linux package. Lab builds keep their private home.
+var fixtureRPC func(string, int, nativehost.Handler) (func(), error)
+
 var standaloneProfile = "lab"
 
 // Save the composed YAML only after the native picker has confirmed a destination.
@@ -666,4 +675,34 @@ func saveProfileExport(params json.RawMessage) (any, error) {
 		return nil, errors.New("missing export path or profile content")
 	}
 	return nil, securefs.WriteFile(p.Path, []byte(p.Content), 0600)
+}
+
+// Only Linux exposes the parent executable through procfs. On the other
+// desktops resolve the installed entry from the packaged helper itself.
+func standaloneFrontend(parent int) (string, error) {
+	if runtime.GOOS == "linux" {
+		return os.Readlink(fmt.Sprintf("/proc/%d/exe", parent))
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return packagedFrontend(runtime.GOOS, exe)
+}
+
+func packagedFrontend(platform, exe string) (string, error) {
+	assets := filepath.Dir(exe)
+	nsh := filepath.Dir(assets)
+	root := filepath.Dir(nsh)
+	if filepath.Base(assets) == "assets" && filepath.Base(nsh) == "nsh" {
+		switch platform {
+		case "windows":
+			return filepath.Join(root, "Gopurr.exe"), nil
+		case "darwin":
+			if filepath.Base(root) == "Resources" {
+				return filepath.Join(filepath.Dir(root), "MacOS", "Gopurr"), nil
+			}
+		}
+	}
+	return "", errors.New("unexpected standalone backend location")
 }

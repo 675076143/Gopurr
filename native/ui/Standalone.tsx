@@ -1,3 +1,4 @@
+import process from "process";
 import { mount, UrlScheme, Clipboard, Storage } from "nsh";
 import { Application, currentWindow, Tray, FileDialog } from "nsh/desktop";
 import { DesktopApp, hasUnsavedDesktopDraft } from "./src/desktop/app";
@@ -7,7 +8,7 @@ import { startBackend } from "./src/desktop/stdio";
 import { tr } from "./src/i18n";
 import icon from "./assets/tray.png";
 
-desktopPlatform.set("linux");
+desktopPlatform.set(process.platform === "windows" ? "windows" : process.platform === "linux" ? "linux" : "darwin");
 chromeInset.set(0);
 const first=Application.launch();
 function launchPage(args:string[]) {
@@ -129,6 +130,7 @@ useDesktopTransport(request,async (method,params)=>{
     case "desktop.window.restart": return shutdown(true);
     case "desktop.window.repaint": return;
     case "desktop.clipboard.write":
+      if (desktopPlatform() !== "linux") return request("host.clipboard.write",params);
       if (await Clipboard.writeText(params.text)==="failed") throw new Error(tr("复制失败","Copy failed"));
       return {ok:true};
     case "desktop.file.open": return chooseFile(false,params);
@@ -151,6 +153,7 @@ async function events() {
         if (event.kind==="show") { showEvents++; show(); }
         if (event.kind==="error") win.focus();
         handleDesktopEvent(event);
+        if (event.kind==="prefs") refreshTray();
       }
     } catch(e) {
       if (stopped) return;
@@ -176,6 +179,41 @@ async function restoreStartup() {
   }
 }
 
+type BackendItem = {
+  id?:string; label:string; type?:string; command?:string;
+  disabled?:boolean; checked?:boolean; submenu?:BackendItem[];
+};
+function trayItems(items:BackendItem[]):import("nsh/desktop").MenuItem[] {
+  return items.map(item=>{
+    if (item.type==="separator") return {type:"separator" as const};
+    return {
+      label:item.label, disabled:item.disabled,
+      checked:item.type==="checkbox" || item.type==="radio" ? !!item.checked : undefined,
+      submenu:item.submenu ? trayItems(item.submenu) : undefined,
+      onSelect:item.id==="quit" ? ()=>void shutdown() :
+        item.command ? ()=>void activateTray(item.command!) : undefined,
+    };
+  });
+}
+async function activateTray(command:string) {
+  try { await request("host.tray.activate",{command}); }
+  catch (e) { report(e); }
+  refreshTray();
+}
+let refreshing=false;
+let refreshAgain=false;
+function refreshTray() {
+  if (closing || stopped || desktopPlatform()==="linux") return;
+  if (refreshing) { refreshAgain=true; return; }
+  refreshing=true;
+  void request("host.tray.menu").then(items=>{
+    if (!closing && !stopped) Tray.set({icon,tooltip:"Gopurr",onClick:show,menu:trayItems(items)});
+  }).catch(report).finally(()=>{
+    refreshing=false;
+    if (refreshAgain) { refreshAgain=false; refreshTray(); }
+  });
+}
+
 function Root() {
   win=currentWindow();
   win.on("closePress",()=>void closeWindow().catch(report));
@@ -197,6 +235,7 @@ function Root() {
     {label:tr("退出 Gopurr","Quit Gopurr"),onSelect:()=>void shutdown()},
   ]};
   Tray.set(tray);
+  refreshTray();
   void events();
   if (initialPage) void request("desktop.page.set",{page:initialPage}).catch(report);
 

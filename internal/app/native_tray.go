@@ -15,6 +15,7 @@ type NativeTrayMenu struct {
 }
 
 type NativeTrayItem struct {
+	ID       string           `json:"id,omitempty"`
 	Command  string           `json:"command,omitempty"`
 	Label    string           `json:"label"`
 	Type     MenuItemType     `json:"type,omitempty"`
@@ -39,7 +40,7 @@ func (m *NativeTrayMenu) Snapshot(ctx context.Context) (any, error) {
 				if item == nil || item.Hidden {
 					continue
 				}
-				entry := NativeTrayItem{Label: item.Label, Type: item.Type, Checked: item.Checked, Disabled: item.Disabled || parentDisabled, ToolTip: item.ToolTip}
+				entry := NativeTrayItem{ID: item.ID, Label: item.Label, Type: item.Type, Checked: item.Checked, Disabled: item.Disabled || parentDisabled, ToolTip: item.ToolTip}
 				if len(item.Submenu) > 0 {
 					entry.Submenu = walk(item.Submenu, entry.Disabled)
 				}

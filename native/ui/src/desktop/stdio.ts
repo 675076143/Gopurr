@@ -7,7 +7,7 @@ export function startBackend(onExit:(code:number|null)=>void, launchArgs:string[
   const links = launchArgs.filter(arg=>/^(gopurr|clash):\/\//.test(arg));
   // Older runners ignore the additional option and have no drain method.
   const options = {stdin:"pipe" as const, shutdownGraceMs:1800};
-  const child = process.spawn("asset:/gopurr-desktop", ["--native-backend", "--stdio", "--", ...links], options);
+  const child = process.spawn(process.platform === "windows" ? "asset:/gopurr-desktop.exe" : "asset:/gopurr-desktop", ["--native-backend", "--stdio", "--", ...links], options);
   const pipe=child as typeof child & {drain?:()=>Promise<void>};
   let drains=0;
   const pending = new Map<number, (result:any, failure?:string)=>void>();

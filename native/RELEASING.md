@@ -222,16 +222,9 @@ go run ./scripts/package-native-update -production \
   -app 'bin/darwin-arm64/Gopurr.app' -out dist/darwin-arm64
 ```
 
-To exercise the real updater crate against the built archive without modifying
-the source bundle:
-
-```sh
-work="$(mktemp -d)"
-ditto bin/darwin-arm64/Gopurr.app "$work/Gopurr.app"
-CARGO_TARGET_DIR="$PWD/.cache/cargo-target-macos" cargo run --locked --release \
-  --manifest-path native/macos/Cargo.toml --example verify_update -- \
-  "$work/Gopurr.app" dist/darwin-arm64/Gopurr-<version>-macos-aarch64.tar.gz
-```
+The archive extraction check covers bundle layout and signatures only.
+Verify replacement and restart separately in a disposable installation
+before release.
 
 Optional `GOPURR_NATIVE_PACKAGE_TEST_APP=$PWD/bin/darwin-arm64/Gopurr.app`
 lets `go test ./scripts/package-native-update -run TestRealNativeBundlePackaging`

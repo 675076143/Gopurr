@@ -37,9 +37,11 @@ func hostWindow(pid uint32) uintptr {
 			if visible == 0 {
 				return 1
 			}
-			var title [128]uint16
-			_, _, _ = user32.NewProc("GetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(&title[0])), uintptr(len(title)))
-			if windows.UTF16ToString(title[:]) == "Gopurr" {
+			// The packaged runner sets a platform-dependent title. Identify the
+			// frontend by its session PID and a visible nonempty client area.
+			var rect windows.Rect
+			ok, _, _ := user32.NewProc("GetClientRect").Call(hwnd, uintptr(unsafe.Pointer(&rect)))
+			if ok != 0 && rect.Right > 0 && rect.Bottom > 0 {
 				result = hwnd
 				return 0
 			}

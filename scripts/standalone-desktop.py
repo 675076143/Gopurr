@@ -46,7 +46,8 @@ def run(*args, **kwargs):
 
 def smoke(backend, version):
     # Only run on disposable CI machines. Keep the pipe open through shutdown.
-    with tempfile.TemporaryDirectory() as home:
+    # Darwin limits Unix socket paths to 104 bytes including the terminator.
+    with tempfile.TemporaryDirectory(dir="/tmp" if sys.platform == "darwin" else None) as home:
         env = dict(os.environ, HOME=home, APPDATA=home, GOPURR_AUTOSTART="0")
         proc = subprocess.Popen([backend, "--native-backend", "--stdio"],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)

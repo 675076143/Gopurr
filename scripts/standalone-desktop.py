@@ -125,7 +125,8 @@ def main():
             run("codesign", "--force", "--sign", "-", app)
             run("codesign", "--verify", "--deep", "--strict", app)
             image = out / "Gopurr.dmg"
-            run("hdiutil", "create", "-ov", "-format", "UDZO", "-srcfolder", app, image)
+            size = sum(f.stat().st_size for f in app.rglob("*") if f.is_file())
+            run("hdiutil", "create", "-ov", "-size", f"{size // (1 << 20) + 128}m", "-format", "UDZO", "-srcfolder", app, image)
             run("hdiutil", "verify", image)
         if os.environ.get("GITHUB_ACTIONS") == "true":
             smoke(helper, version)

@@ -109,6 +109,19 @@ jobs:
           CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 CGO_LDFLAGS="-isysroot $sdk_path" CGO_CFLAGS="-isysroot $sdk_path" CC="$clang_path" \
             go build -o "$PWD/.cache/warm-gopurr-desktop" .
           rm -f "$PWD/.cache/warm-gopurr-desktop"
+      - name: Free macOS runner disk space if low
+        # The MacCloud image can ship a large Android SDK/emulator (~13 GB)
+        # that this job never builds. Clear it only when free space < 30 GiB.
+        if: runner.os == 'macOS' && runner.environment == 'github-hosted' && github.event_name != 'push'
+        shell: bash
+        run: |
+          avail_kb="$(df -k / | awk 'NR==2 {print $4}')"
+          if [[ "${avail_kb:-0}" -lt 31457280 ]]; then
+            df -h /
+            rm -rf "$HOME/Library/Android" "$HOME/.gradle" "$HOME/.m2"
+            sudo rm -rf /Library/Developer/CoreSimulator/Caches/* || true
+            df -h /
+          fi
       - name: Package standalone desktop and check backend RPC
         if: github.event_name != 'push'
         timeout-minutes: 10

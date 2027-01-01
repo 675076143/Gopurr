@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"debug/buildinfo"
 	"debug/pe"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -40,6 +41,28 @@ type updaterConfig struct {
 	Name      string `json:"name"`
 	GitHub    string `json:"github"`
 	PublicKey string `json:"publicKey"`
+}
+
+// Resource stamping can leave stale COFF symbol offsets on the NSH runner.
+// Symbols are debugging metadata. Parse the executable sections from a
+// private copy without modifying the packaged or signed file.
+func openExecutable(path string) (*pe.File, error) {
+	if filepath.Base(path) != "GopurrUI.exe" {
+		return pe.Open(path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(data) < 64 || string(data[:2]) != "MZ" {
+		return nil, errors.New("missing runner DOS header")
+	}
+	offset := int(binary.LittleEndian.Uint32(data[60:64]))
+	if offset < 64 || offset > len(data)-24 || string(data[offset:offset+4]) != "PE\x00\x00" {
+		return nil, errors.New("missing runner PE header")
+	}
+	clear(data[offset+12 : offset+20])
+	return pe.NewFile(bytes.NewReader(data))
 }
 
 func main() {
@@ -131,9 +154,9 @@ func validate(root string, c config, release bool) error {
 		return err
 	}
 	for _, name := range []string{"Gopurr.exe", "GopurrUI.exe", "nsh/assets/gopurr-desktop.exe", "gopurr-desktop.exe"} {
-		binary, err := pe.Open(filepath.Join(root, name))
+		binary, err := openExecutable(filepath.Join(root, name))
 		if err != nil {
-			return err
+			return fmt.Errorf("validate %s: %w", name, err)
 		}
 		machine := binary.FileHeader.Machine
 		isDLL := binary.FileHeader.Characteristics&pe.IMAGE_FILE_DLL != 0

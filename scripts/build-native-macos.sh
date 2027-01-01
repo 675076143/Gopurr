@@ -142,7 +142,6 @@ cat > "$plist_path" <<EOF
 </dict></plist>
 EOF
 
-codesign --force --sign - "$resource_dir/gopurr-desktop"
 codesign --force --sign - "$staged_app_path"
 codesign --verify --deep --strict "$staged_app_path"
 
